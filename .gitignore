@@ -1,1 +1,7 @@
 docs/*
+
+# Build output
+build/
+cmake-build-*/
+.cache/
+compile_commands.json

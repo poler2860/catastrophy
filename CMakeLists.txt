@@ -1,0 +1,77 @@
+cmake_minimum_required(VERSION 3.25)
+
+project(CatastrophyPedals VERSION 0.1.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+# --- Options ------------------------------------------------------------------
+option(CP_COPY_PLUGINS "Copy built plugins to the user plugin folders (~/.vst3, ~/.lv2, ~/.clap)" OFF)
+
+# Identifiers that hosts store in sessions. Changing them after a release breaks
+# saved projects, so set the final values before v1.0.
+set(CP_LV2_URI  "urn:catastrophy:pedals"  CACHE STRING "LV2 plugin URI")
+set(CP_CLAP_ID  "com.catastrophy.pedals"  CACHE STRING "CLAP plugin id (reverse DNS)")
+
+# --- Dependencies (CPM) ---------------------------------------------------------
+# Set CPM_SOURCE_CACHE (e.g. ~/.cache/CPM) to share downloads between build dirs.
+include(cmake/CPM.cmake)
+
+CPMAddPackage(
+    NAME JUCE
+    GITHUB_REPOSITORY juce-framework/JUCE
+    GIT_TAG 9.0.6
+    GIT_SHALLOW TRUE)
+
+# JUCE has no native CLAP support; this wraps the JUCE plugin as CLAP.
+# Pinned to a main-branch commit: the last tag (0.26.0) is far behind.
+CPMAddPackage(
+    NAME clap-juce-extensions
+    GITHUB_REPOSITORY free-audio/clap-juce-extensions
+    GIT_TAG 3837f4a6ed2ab0ba46aba69ae5b7041c7c64ce74)
+
+# --- Plugin ---------------------------------------------------------------------
+juce_add_plugin(CatastrophyPedals
+    COMPANY_NAME              "Catastrophy"
+    PRODUCT_NAME              "Catastrophy Pedals"
+    VERSION                   ${PROJECT_VERSION}
+    PLUGIN_MANUFACTURER_CODE  Ctsp
+    PLUGIN_CODE               Cpbd
+    FORMATS                   VST3 LV2 Standalone
+    LV2URI                    "${CP_LV2_URI}"
+    IS_SYNTH                  FALSE
+    NEEDS_MIDI_INPUT          TRUE
+    NEEDS_MIDI_OUTPUT         FALSE
+    IS_MIDI_EFFECT            FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+    VST3_CATEGORIES           Fx Distortion Delay
+    COPY_PLUGIN_AFTER_BUILD   ${CP_COPY_PLUGINS})
+
+clap_juce_extensions_plugin(
+    TARGET        CatastrophyPedals
+    CLAP_ID       "${CP_CLAP_ID}"
+    CLAP_FEATURES audio-effect distortion delay stereo mono)
+
+target_sources(CatastrophyPedals PRIVATE
+    src/plugin/PluginProcessor.cpp
+    src/plugin/PluginEditor.cpp)
+
+target_include_directories(CatastrophyPedals PRIVATE src)
+
+target_compile_definitions(CatastrophyPedals PUBLIC
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0
+    JUCE_DISPLAY_SPLASH_SCREEN=0
+    JUCE_REPORT_APP_USAGE=0)
+
+target_link_libraries(CatastrophyPedals
+    PRIVATE
+        juce::juce_audio_utils
+        juce::juce_dsp
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_lto_flags
+        juce::juce_recommended_warning_flags)
