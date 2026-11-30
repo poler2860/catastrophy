@@ -9,6 +9,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # --- Options ------------------------------------------------------------------
 option(CP_COPY_PLUGINS "Copy built plugins to the user plugin folders (~/.vst3, ~/.lv2, ~/.clap)" OFF)
+option(CP_BUILD_TESTS  "Build the unit tests" ON)
 
 # Identifiers that hosts store in sessions. Changing them after a release breaks
 # saved projects, so set the final values before v1.0.
@@ -31,6 +32,38 @@ CPMAddPackage(
     NAME clap-juce-extensions
     GITHUB_REPOSITORY free-audio/clap-juce-extensions
     GIT_TAG 3837f4a6ed2ab0ba46aba69ae5b7041c7c64ce74)
+
+# --- Core ---------------------------------------------------------------------
+# Everything except the plugin entry point and the editor. An INTERFACE library, so
+# the plugin and the test binary each compile it with their own copy of JUCE.
+add_library(cp_core INTERFACE)
+
+target_sources(cp_core INTERFACE
+    src/core/ParamSpec.cpp
+    src/core/PedalRegistry.cpp
+    src/pedals/builtin/Boost.cpp
+    src/pedals/builtin/Delay.cpp
+    src/pedals/builtin/Overdrive.cpp
+    src/pedals/builtin/RegisterBuiltins.cpp
+    src/engine/AudioEngine.cpp
+    src/engine/ParameterPool.cpp
+    src/engine/SlotInstance.cpp
+    src/state/BoardModel.cpp
+    src/plugin/PluginProcessor.cpp)
+
+target_include_directories(cp_core INTERFACE src)
+
+target_compile_definitions(cp_core INTERFACE
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_DISPLAY_SPLASH_SCREEN=0
+    JUCE_REPORT_APP_USAGE=0
+    CP_PRODUCT_NAME="Catastrophy Pedals"
+    CP_VERSION_STRING="${PROJECT_VERSION}")
+
+target_link_libraries(cp_core INTERFACE
+    juce::juce_audio_utils
+    juce::juce_dsp)
 
 # --- Plugin ---------------------------------------------------------------------
 juce_add_plugin(CatastrophyPedals
@@ -55,23 +88,22 @@ clap_juce_extensions_plugin(
     CLAP_FEATURES audio-effect distortion delay stereo mono)
 
 target_sources(CatastrophyPedals PRIVATE
-    src/plugin/PluginProcessor.cpp
+    src/plugin/PluginEntry.cpp
     src/plugin/PluginEditor.cpp)
 
-target_include_directories(CatastrophyPedals PRIVATE src)
-
 target_compile_definitions(CatastrophyPedals PUBLIC
-    JUCE_WEB_BROWSER=0
-    JUCE_USE_CURL=0
-    JUCE_VST3_CAN_REPLACE_VST2=0
-    JUCE_DISPLAY_SPLASH_SCREEN=0
-    JUCE_REPORT_APP_USAGE=0)
+    JUCE_VST3_CAN_REPLACE_VST2=0)
 
 target_link_libraries(CatastrophyPedals
     PRIVATE
-        juce::juce_audio_utils
-        juce::juce_dsp
+        cp_core
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags)
+
+# --- Tests ----------------------------------------------------------------------
+if(CP_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
