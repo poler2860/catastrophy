@@ -98,12 +98,15 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     else
         buffer.applyGain (inGain.getTargetValue());
 
+    inputMeter.push (buffer);
     engine.process (buffer);
 
     if (outGain.isSmoothing())
         outGain.applyGain (buffer, n);
     else
         buffer.applyGain (outGain.getTargetValue());
+
+    outputMeter.push (buffer);
 }
 
 juce::AudioProcessorEditor* PluginProcessor::createEditor()

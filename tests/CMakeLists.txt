@@ -15,7 +15,9 @@ target_sources(cp_tests PRIVATE
     unit/ParameterPoolTests.cpp
     engine/EngineTests.cpp
     state/StateTests.cpp
-    rt/RealtimeTests.cpp)
+    rt/RealtimeTests.cpp
+    ui/BoardLayoutTests.cpp
+    ui/EditorTests.cpp)
 
 target_include_directories(cp_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
@@ -26,7 +28,7 @@ target_compile_options(cp_test_flags INTERFACE -Wno-float-equal)
 
 target_link_libraries(cp_tests
     PRIVATE
-        cp_core
+        cp_ui
         Catch2::Catch2
         juce::juce_recommended_config_flags
         juce::juce_recommended_warning_flags

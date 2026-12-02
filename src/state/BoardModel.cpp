@@ -11,6 +11,7 @@ namespace ids
     static const juce::Identifier slot         { "Slot" };
     static const juce::Identifier schema       { "schema" };
     static const juce::Identifier oversampling { "oversampling" };
+    static const juce::Identifier flow         { "flow" };
     static const juce::Identifier value        { "value" };
     static const juce::Identifier id           { "id" };
     static const juce::Identifier typeId       { "typeId" };
@@ -98,6 +99,11 @@ OversamplingQuality BoardModel::oversampling() const
     return qualityFromString (tree.getProperty (ids::oversampling).toString());
 }
 
+bool BoardModel::flowMirrored() const
+{
+    return tree.getProperty (ids::flow).toString() == "rtl";
+}
+
 // --- Edits ------------------------------------------------------------------------
 
 int BoardModel::addPedal (const juce::String& typeId, int typeVersion, int position)
@@ -166,6 +172,15 @@ void BoardModel::setOversampling (OversamplingQuality q)
     notify();
 }
 
+void BoardModel::setFlowMirrored (bool mirrored)
+{
+    if (mirrored == flowMirrored())
+        return;
+
+    tree.setProperty (ids::flow, mirrored ? "rtl" : "ltr", nullptr);
+    notify();
+}
+
 void BoardModel::clear()
 {
     tree.getChildWithName (ids::slots).removeAllChildren (nullptr);
@@ -206,6 +221,8 @@ void BoardModel::normalise()
     tree.setProperty (ids::schema, kSchema, nullptr);
     if (! tree.hasProperty (ids::oversampling))
         tree.setProperty (ids::oversampling, toString (OversamplingQuality::Normal), nullptr);
+    if (! tree.hasProperty (ids::flow))
+        tree.setProperty (ids::flow, "ltr", nullptr);
 
     tree.getOrCreateChildWithName (ids::order, nullptr);
     auto slots = tree.getOrCreateChildWithName (ids::slots, nullptr);

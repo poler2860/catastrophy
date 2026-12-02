@@ -3,6 +3,7 @@
 #include "core/PedalRegistry.h"
 #include "engine/AudioEngine.h"
 #include "engine/ParameterPool.h"
+#include "engine/PeakMeter.h"
 #include "state/BoardModel.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -58,6 +59,8 @@ public:
     BoardModel&    getBoard() noexcept                       { return board; }
     AudioEngine&   getEngine() noexcept                      { return engine; }
     ParameterPool& getPool() noexcept                        { return pool; }
+    PeakMeter&     getInputMeter() noexcept                  { return inputMeter; }  // after input gain
+    PeakMeter&     getOutputMeter() noexcept                 { return outputMeter; } // after output gain
 
     static constexpr int kStateSchema = 1;
 
@@ -75,6 +78,7 @@ private:
     std::atomic<float>* outGainDb = nullptr;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Multiplicative> inGain { 1.0f }, outGain { 1.0f };
     double tailSeconds = 0.0;
+    PeakMeter inputMeter, outputMeter;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PluginProcessor)
 };

@@ -65,6 +65,23 @@ target_link_libraries(cp_core INTERFACE
     juce::juce_audio_utils
     juce::juce_dsp)
 
+# --- UI -----------------------------------------------------------------------
+# The editor and its components. Separate from cp_core so the engine stays usable
+# without it, but linked into the tests too so the editor gets smoke-tested.
+add_library(cp_ui INTERFACE)
+
+target_sources(cp_ui INTERFACE
+    src/ui/Theme.cpp
+    src/ui/ParamControls.cpp
+    src/ui/PedalView.cpp
+    src/ui/BoardView.cpp
+    src/ui/LibraryPanel.cpp
+    src/ui/DetailPanel.cpp
+    src/ui/TopBar.cpp
+    src/plugin/PluginEditor.cpp)
+
+target_link_libraries(cp_ui INTERFACE cp_core)
+
 # --- Plugin ---------------------------------------------------------------------
 juce_add_plugin(CatastrophyPedals
     COMPANY_NAME              "Catastrophy"
@@ -88,15 +105,14 @@ clap_juce_extensions_plugin(
     CLAP_FEATURES audio-effect distortion delay stereo mono)
 
 target_sources(CatastrophyPedals PRIVATE
-    src/plugin/PluginEntry.cpp
-    src/plugin/PluginEditor.cpp)
+    src/plugin/PluginEntry.cpp)
 
 target_compile_definitions(CatastrophyPedals PUBLIC
     JUCE_VST3_CAN_REPLACE_VST2=0)
 
 target_link_libraries(CatastrophyPedals
     PRIVATE
-        cp_core
+        cp_ui
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags

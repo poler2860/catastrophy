@@ -2,12 +2,6 @@
 
 #include <stdexcept>
 
-namespace cp
-{
-// The test binary has no editor.
-juce::AudioProcessorEditor* createPluginEditor (PluginProcessor&) { return nullptr; }
-}
-
 namespace cp::test
 {
 
